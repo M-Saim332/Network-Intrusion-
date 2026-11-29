@@ -1,57 +1,62 @@
-# 🛡️ Network Threat Detector
-### Machine Learning-Based Network Intrusion Detection System using UNSW-NB15
+# Network Threat Detector
 
-A machine learning project that identifies normal and potentially malicious network traffic using the **UNSW-NB15 dataset**.
+**Machine learning–based network intrusion detection on UNSW-NB15, with a Streamlit app for batch traffic analysis.**
 
-The project implements an end-to-end machine learning workflow, including exploratory data analysis, preprocessing, model comparison, cross-validation, threshold selection, anomaly detection, and a Streamlit web application for batch network traffic analysis.
-
-**Live Demo:** https://network-threat-detector.streamlit.app/
-
-**GitHub Repository:** https://github.com/M-Saim332/Network-Intrusion-
+**Live demo:** https://network-threat-detector.streamlit.app/
+**Repository:** [TODO: new repository URL]
 
 ---
 
-## 📌 Project Overview
+## Summary
 
-Network intrusion detection plays an important role in identifying potentially malicious activity within network traffic.
+This project classifies network-flow records as **normal** or **attack** using the UNSW-NB15 dataset. It covers exploratory data analysis, scikit-learn pipelines, model comparison with stratified cross-validation, hyperparameter tuning, threshold selection, an unsupervised anomaly-detection comparison, final evaluation on the official test set, and a deployed Streamlit app.
 
-This project uses supervised machine learning to classify network-flow records into two categories:
+| | Result |
+|---|---|
+| Selected model | Random Forest (scikit-learn pipeline) |
+| Cross-validation F1 (5-fold, stratified, training set) | 0.9703 |
+| Official test set: recall / precision / F1 | 97.96% / 83.38% / 90.08% |
+| Official test set: false positive rate | 23.93% |
 
-- **Normal (0):** Normal network traffic.
-- **Attack (1):** Potentially malicious network traffic.
+**Main finding:** the model catches almost all attacks, but its false positive rate rose from 7.01% (out-of-fold, training data) to 23.93% on the official test set. This gap is analysed in [Error Analysis](#error-analysis).
 
-The primary objective is to develop and evaluate a machine learning-based intrusion detection system while understanding the trade-offs between precision, recall, false positives, and false negatives.
+## Contents
 
-The project also includes an interactive Streamlit dashboard where users can upload compatible network traffic CSV files and receive predictions.
+1. [Problem and Goal](#problem-and-goal)
+2. [Dataset](#dataset)
+3. [Evaluation Protocol](#evaluation-protocol)
+4. [Methodology](#methodology)
+5. [Results](#results)
+6. [Error Analysis](#error-analysis)
+7. [Streamlit App](#streamlit-app)
+8. [Project Structure](#project-structure)
+9. [Run Locally](#run-locally)
+10. [Limitations](#limitations)
+11. [Future Work](#future-work)
+12. [Technologies](#technologies)
+13. [Citation](#citation)
+14. [Author](#author)
 
-## 🎯 Project Objectives
+---
 
-- Perform exploratory data analysis on UNSW-NB15.
-- Understand network traffic characteristics and attack patterns.
-- Build preprocessing pipelines for numerical and categorical features.
-- Compare multiple supervised machine learning algorithms.
-- Evaluate models using stratified cross-validation.
-- Perform hyperparameter tuning.
-- Select a decision threshold using out-of-fold predictions.
-- Explore unsupervised anomaly detection using Isolation Forest.
-- Evaluate the final model on the official testing dataset.
-- Deploy a Streamlit application for batch predictions.
+## Problem and Goal
 
-## 📂 Dataset
+Given a network-flow record, predict whether it is:
 
-**Dataset:** UNSW-NB15
+- **Normal (0):** normal network traffic
+- **Attack (1):** potentially malicious traffic
 
-**Source:** [UNSW Canberra Cyber Dataset](https://research.unsw.edu.au/projects/unsw-nb15-dataset)
+In intrusion detection the two errors have different costs. A **missed attack** (false negative) leaves malicious traffic undetected. A **false alarm** (false positive) costs analyst time and, at high rates, leads to alert fatigue. This project evaluates models with precision, recall, F1, ROC-AUC and the false positive rate, and does not rely on accuracy alone.
 
-The dataset contains network traffic records representing normal activities and different types of attacks.
+## Dataset
 
-### Dataset Files
+**UNSW-NB15**, created by the Cyber Range Lab of UNSW Canberra. Official page: https://research.unsw.edu.au/projects/unsw-nb15-dataset
+
+Only the official partitioned files are used:
 
 - `UNSW_NB15_training-set.csv`
 - `UNSW_NB15_testing-set.csv`
-- `NUSW-NB15_features.csv`
-
-### Dataset Information
+- `NUSW-NB15_features.csv` (feature descriptions)
 
 | Property | Value |
 |---|---|
@@ -61,198 +66,211 @@ The dataset contains network traffic records representing normal activities and 
 | Model input features | 42 |
 | Numerical features | 39 |
 | Categorical features | 3 |
-| Target | Binary classification |
+| Target | `label` (0 = normal, 1 = attack) |
 
-The model uses 42 input features after excluding:
+**Columns excluded from the model inputs:**
 
-- `id`
-- `attack_cat`
-- `label`
+- `id`: an identifier
+- `label`: the target
+- `attack_cat`: the attack type. It would leak the target in a binary task, so it is **never used as a model feature**. It is used only for per-category analysis.
 
-The `label` column is used as the binary target during training and evaluation. The `attack_cat` column is excluded from the binary classification task.
+**Class balance:**
 
-**Important:** The official training and testing files are kept separate. Cross-validation and model selection are performed using the training dataset, while the official testing dataset is reserved for final evaluation.
+| Dataset | Normal | Attack | Attack share |
+|---|---:|---:|---:|
+| Training set | [TODO] | [TODO] | [TODO]% |
+| Test set | 37,000 | 45,332 | 55.06% |
 
-Dataset CSV files are not included in this repository.
+The test-set counts are derived from the final confusion matrix. The training and test partitions have different attack proportions, so results should be read with that in mind.
 
-## 🧠 Machine Learning Workflow
+The dataset CSV files are **not** included in this repository. UNSW-NB15 is provided for academic, non-commercial use and must be cited (see [Citation](#citation)).
+
+## Evaluation Protocol
+
+The protocol was fixed before the final evaluation:
+
+| Step | Data used |
+|---|---|
+| Model comparison and selection | Training set only, stratified 5-fold cross-validation |
+| Hyperparameter tuning | Training set only |
+| Decision threshold selection | Out-of-fold predictions on the training set |
+| Final evaluation | Official test set, evaluated once at the end |
+
+The test set was not used to choose the model, the hyperparameters, or the threshold.
+
+## Methodology
 
 ### 1. Exploratory Data Analysis
 
-Performed EDA to understand:
+Dataset structure and feature types, target distribution, categorical and numerical feature distributions, skewness and outliers, feature correlations, and relationships between features and attack labels.
 
-- Dataset structure and feature types.
-- Target class distribution.
-- Categorical feature distributions.
-- Numerical feature distributions.
-- Outliers and skewness.
-- Feature correlations.
-- Relationships between network features and attack labels.
+### 2. Preprocessing
 
-### 2. Data Preprocessing
+Preprocessing and the classifier are combined in a single scikit-learn `Pipeline`, so preprocessing is fit only on the training folds during cross-validation.
 
-Implemented preprocessing using Scikit-learn pipelines.
-
-Main preprocessing steps include:
-
-- Separating numerical and categorical features.
-- Handling numerical and categorical data.
-- Encoding categorical variables using One-Hot Encoding.
-- Applying appropriate numerical preprocessing.
-- Combining preprocessing and classification into pipelines.
+- Numerical and categorical features are handled separately (`ColumnTransformer`).
+- Categorical features are one-hot encoded.
+- Numerical features are preprocessed as appropriate for each model.
 
 ### 3. Model Comparison
 
-The following supervised algorithms were evaluated:
+Logistic Regression, Decision Tree, Random Forest and XGBoost were compared with stratified 5-fold cross-validation on the training set.
 
-- Logistic Regression
-- Decision Tree
-- Random Forest
-- XGBoost
-
-Models were compared using stratified 5-fold cross-validation.
-
-### Cross-Validation Results
-
-| Model | F1 Score | ROC-AUC | Recall |
+| Model | F1 | ROC-AUC | Recall |
 |---|---:|---:|---:|
 | Logistic Regression | 0.9540 | 0.9842 | 0.9878 |
 | Decision Tree | 0.9618 | 0.9425 | 0.9606 |
-| Random Forest | **0.9703** | 0.9936 | **0.9783** |
-| XGBoost | 0.9693 | **0.9936** | 0.9765 |
+| Random Forest | **0.9703** | 0.9936 | 0.9783 |
+| XGBoost | 0.9693 | 0.9936 | 0.9765 |
 
-**Selected Model: Random Forest**
+**Selected model: Random Forest.** It had the highest cross-validation F1. Logistic Regression had the highest recall (0.9878) but lower F1 (0.9540), reflecting more false positives. F1 was used to balance both errors.
 
-Random Forest achieved the highest cross-validation F1 score among the evaluated models, with strong recall and ROC-AUC performance.
+The Random Forest and XGBoost F1 scores differ by only 0.0010. Fold-to-fold variation shows how much weight that difference deserves:
 
-XGBoost performed competitively, but Random Forest was selected for the final implementation.
+| Model | Mean F1 ± standard deviation (across folds) |
+|---|---:|
+| Random Forest | 0.9703 ± [TODO] |
+| XGBoost | 0.9693 ± [TODO] |
 
 ### 4. Hyperparameter Tuning
 
-Hyperparameter tuning was performed for Random Forest and XGBoost.
+Random Forest and XGBoost were tuned. The tuned configurations did not improve on the baseline cross-validation F1, so the baseline Random Forest was kept.
 
-The tuned configurations did not improve the baseline cross-validation F1 scores.
+### 5. Decision Threshold
 
-Therefore, the baseline Random Forest model was retained rather than selecting a tuned configuration simply because it had undergone optimization.
+The default threshold of 0.50 was compared with alternatives using out-of-fold predictions on the training set. The selected threshold is **0.55**.
 
-### 5. Anomaly Detection
-
-Isolation Forest was explored as an unsupervised anomaly detection approach.
-
-This provided a comparison between:
-
-- Supervised classification using labeled network traffic.
-- Unsupervised anomaly detection without using attack labels during training.
-
-Isolation Forest was not selected as the final classification model.
-
-### 6. Decision Threshold Selection
-
-The default classification threshold of 0.50 was evaluated against alternative thresholds using out-of-fold training predictions.
-
-The selected threshold was:
-
-**0.55**
-
-| Metric | Threshold 0.50 | Threshold 0.55 |
+| Metric (out-of-fold) | Threshold 0.50 | Threshold 0.55 |
 |---|---:|---:|
-| F1 Score | 0.9703 | 0.9701 |
+| F1 | 0.9703 | 0.9701 |
 | Recall | 0.9795 | 0.9729 |
-| False Positive Rate | 8.41% | 7.01% |
+| False positive rate | 8.41% | 7.01% |
 
-The 0.55 threshold was selected as a practical compromise to reduce false alarms while retaining high attack detection recall.
+The 0.55 threshold trades a small drop in recall for fewer false alarms. It is a practical compromise, not a universal optimum.
 
-It is not a universal optimum; changing the threshold changes the balance between false positives and false negatives.
+### 6. Anomaly Detection (Unsupervised Comparison)
 
-## 📊 Final Model Evaluation
+Isolation Forest was evaluated as an unsupervised alternative to the supervised classifier.
 
-The selected Random Forest pipeline was evaluated on the official UNSW-NB15 testing dataset using the selected threshold of 0.55.
+**Training strategy:** [TODO: trained on normal traffic only / on all training data, and how its threshold or contamination was chosen (it should be chosen on training or validation data, not on the test set)]
 
-### Final Test Results
+| Model | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|
+| Isolation Forest | [TODO] | [TODO] | [TODO] | [TODO] |
+| Random Forest (threshold 0.55) | 83.38% | 97.96% | 90.08% | 97.83% |
 
-| Metric | Score |
+Isolation Forest was not selected as the final model. [TODO: one sentence on what the comparison showed.]
+
+## Results
+
+The final Random Forest pipeline was evaluated once on the official test set with a threshold of 0.55.
+
+| Metric | Test result |
 |---|---:|
-| Accuracy | **88.12%** |
-| Precision | **83.38%** |
-| Recall | **97.96%** |
-| F1 Score | **90.08%** |
-| ROC-AUC | **97.83%** |
-| False Positive Rate | **23.93%** |
+| Accuracy | 88.12% |
+| Precision | 83.38% |
+| Recall | 97.96% |
+| F1 | 90.08% |
+| ROC-AUC | 97.83% |
+| False positive rate | 23.93% |
 
-### Confusion Matrix
+**Confusion matrix (test set):**
 
-| | Predicted Normal | Predicted Attack |
+| | Predicted normal | Predicted attack |
 |---|---:|---:|
-| Actual Normal | 28,147 | 8,853 |
-| Actual Attack | 927 | 44,405 |
+| Actual normal | 28,147 | 8,853 |
+| Actual attack | 927 | 44,405 |
 
-### Interpretation
+**What this means:**
 
-- The model correctly identified 44,405 attack records.
-- It missed 927 actual attack records.
-- It incorrectly classified 8,853 normal records as attacks.
-- The high recall indicates that the model detected most attack records.
-- The false positive rate indicates that reducing false alarms remains an important area for improvement.
+- The model detected 44,405 of 45,332 attacks and missed 927.
+- It flagged 8,853 of 37,000 normal flows (23.93%) as attacks.
+- About one in six alerts (1 − precision) would be a false alarm. At this false positive rate, alert fatigue would be a practical concern in a real deployment.
 
-The training and testing datasets also have different attack proportions, so the test results should be interpreted in the context of this distribution difference.
+## Error Analysis
 
-## 🌐 Streamlit Web Application
+### CV vs test performance
 
-The project includes a deployed Streamlit application for batch network traffic analysis.
+| Metric | Cross-validation / out-of-fold (training) | Official test set |
+|---|---:|---:|
+| F1 | ~0.970 | 0.9008 |
+| Recall | 0.9729 | 0.9796 |
+| ROC-AUC | 0.9936 | 0.9783 |
+| False positive rate | 7.01% | 23.93% |
 
-**Live Application:** https://network-threat-detector.streamlit.app/
+Recall stayed similar, so the performance drop comes mainly from the **normal-traffic side**.
 
-### Application Features
+**Hypotheses (not confirmed):**
 
-- CSV file upload.
-- Input feature validation.
-- Automatic removal of supported metadata columns.
-- Saved Random Forest pipeline loading.
-- Adjustable attack probability threshold.
-- Normal and malicious traffic classification.
-- Attack probability for individual records.
-- Detection summary metrics.
-- Flagged threat filtering.
-- Traffic distribution visualization.
-- Downloadable CSV detection report.
+1. **Different attack proportions.** Prevalence affects accuracy, precision and F1. It does not by itself change the false positive rate, which is computed only from normal flows. So this can explain part of the precision and F1 difference but not the rise in false positive rate.
+2. **Distribution shift in normal traffic.** The false positive rate rose sharply while recall did not, which suggests normal flows in the test set differ from normal flows in the training set.
+3. **Threshold transfer.** A threshold chosen on out-of-fold probabilities may not transfer if the probability distribution shifts.
 
-### How It Works
+**Planned checks:**
 
-1. Upload a compatible network traffic CSV.
-2. The application validates the expected feature columns.
-3. The saved preprocessing and Random Forest pipeline processes the data.
-4. Attack probabilities are generated.
-5. Probabilities are compared against the selected threshold.
-6. Results are displayed in the dashboard.
-7. Download the generated detection report.
+- [ ] Compare `proto`, `service` and `state` distributions of normal flows in the training and test sets.
+- [ ] Inspect which normal flows trigger false alarms.
+- [ ] Run adversarial validation (a classifier that separates training normals from test normals).
+- [ ] Report test-set performance across a range of thresholds (for reporting only, not for selection).
 
-**Input Compatibility:** The current application expects the 42-feature UNSW-NB15 model schema. It is designed for batch analysis of compatible network-flow records, not arbitrary CSV datasets or live packet capture.
+### Per-attack-category recall
 
-## 🗂️ Project Structure
+`attack_cat` is used here for analysis only.
+
+| Attack category | Test recall |
+|---|---:|
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+| [TODO] | [TODO]% |
+
+Categories with the lowest recall: [TODO: list them and one sentence on why they may be harder to detect].
+
+## Streamlit App
+
+A deployed Streamlit app for batch analysis: https://network-threat-detector.streamlit.app/
+
+**Features:**
+
+- CSV upload with input-column validation
+- Automatic removal of supported metadata columns
+- Saved Random Forest pipeline and threshold loaded from `models/`
+- Adjustable attack-probability threshold (default 0.55)
+- Per-record attack probability and normal/attack label
+- Summary metrics, flagged-threat filtering and a traffic-distribution chart
+- Downloadable CSV detection report
+
+**How it works:** upload a compatible CSV → the app validates the expected columns → the saved pipeline generates probabilities → probabilities are compared with the threshold → results are shown and can be downloaded.
+
+**Input compatibility:** the app expects the 42-feature UNSW-NB15 schema. It is built for batch analysis of compatible records, not for arbitrary CSV files or live packet capture.
+
+**Try it:** [TODO: add `sample_input.csv` (about 100 rows from the test set, without `id`, `label` and `attack_cat`) to the repository and link it here.]
+
+## Project Structure
 
 ```text
-Network-Intrusion-/
-│
-├── DATA/
+[TODO: repository-name]/
+├── data/                  # local only, not included in the repository
 │   ├── NUSW-NB15_features.csv
 │   ├── UNSW_NB15_training-set.csv
 │   └── UNSW_NB15_testing-set.csv
-│
-├── Notebooks/
+├── notebooks/
 │   ├── 01_eda.ipynb
 │   ├── 02_baseline_model.ipynb
 │   ├── 03_model_comparison.ipynb
-│   ├── 04_Hyperparameter_Tuning.ipynb
-│   ├── 05_Anomaly_Detection.ipynb
-│   └── 06_Final_Model_Evaluation.ipynb
-│
-├── models/
+│   ├── 04_hyperparameter_tuning.ipynb
+│   ├── 05_anomaly_detection.ipynb
+│   └── 06_final_model_evaluation.ipynb
+├── models/                # tracked with Git LFS
 │   ├── random_forest_nids.joblib
 │   └── decision_threshold.joblib
-│
 ├── apps/
 │   └── app.py
-│
 ├── .gitattributes
 ├── .gitignore
 ├── Citation.md
@@ -260,107 +278,63 @@ Network-Intrusion-/
 └── README.md
 ```
 
-The trained model artifacts are tracked using Git LFS.
-
-## ⚙️ Technologies Used
-
-| Category | Technologies |
-|---|---|
-| Programming Language | Python |
-| Data Analysis | Pandas, NumPy |
-| Data Visualization | Matplotlib, Seaborn |
-| Machine Learning | Scikit-learn, XGBoost |
-| Model Persistence | Joblib |
-| Web Application | Streamlit |
-| Development | Jupyter Notebook, VS Code |
-| Version Control | Git, GitHub, Git LFS |
-
-## 🚀 Run Locally
-
-### 1. Clone the Repository
+## Run Locally
 
 ```bash
-git clone https://github.com/M-Saim332/Network-Intrusion-.git
-```
-
-### 2. Navigate to the Project
-
-```bash
-cd Network-Intrusion-
-```
-
-### 3. Create a Virtual Environment
-
-```bash
+git clone [TODO: repository URL]
+cd [TODO: repository-name]
 py -3.13 -m venv venv
-```
-
-### 4. Activate the Environment
-
-Windows:
-
-```powershell
-venv\Scripts\activate
-```
-
-### 5. Install Dependencies
-
-```bash
+venv\Scripts\activate          # Windows
 pip install -r requirements.txt
-```
-
-### 6. Run the Streamlit Application
-
-```bash
 python -m streamlit run apps/app.py
 ```
 
-The application will open in your browser.
+- The model files are stored with **Git LFS**. Install Git LFS (`git lfs install`) before cloning so the artifacts download correctly.
+- To rerun the notebooks, download UNSW-NB15 from the official page into `data/` and run the notebooks in numeric order.
+- Random seed: [TODO: state the `random_state` used].
 
-**Note:** The trained model files are stored using Git LFS. Make sure Git LFS is installed and the model artifacts are successfully downloaded before running the application.
+## Limitations
 
-The dataset CSV files are not included. Download UNSW-NB15 from the official source for notebook execution and model experimentation.
+- Trained and evaluated only on UNSW-NB15. Other datasets use different features, definitions and distributions, so the model should not be assumed to transfer.
+- The app expects the exact 42-feature schema used in training and does not map features from other datasets.
+- Batch inference only. The app does not capture or monitor live traffic.
+- The false positive rate on the official test set (23.93%) is high for operational use.
+- The CV-to-test gap is not yet fully explained (see [Error Analysis](#error-analysis)).
+- Predictions are classifications, not confirmed security incidents.
+- Educational project. It is not a production security system.
 
-## ⚠️ Limitations
+## Future Work
 
-- The model is trained specifically on the UNSW-NB15 dataset.
-- The application expects the same 42-feature input schema used during training.
-- Other intrusion detection datasets may use different feature names, definitions, and distributions.
-- The current application does not support automatic feature mapping across unrelated datasets.
-- The application performs batch inference on uploaded network-flow records; it does not capture or monitor live network packets.
-- The false positive rate on the official testing dataset remains relatively high.
-- Model predictions are classifications, not confirmed security incidents.
+- Complete the planned error-analysis checks and reduce the false positive rate.
+- Feature engineering and robustness testing under distribution shift.
+- Model interpretability (for example, feature importance).
+- Support for other intrusion-detection datasets through feature mapping.
+- Live traffic integration as a separate phase.
 
-## 🔮 Future Improvements
+## Technologies
 
-Potential improvements include:
+| Category | Tools |
+|---|---|
+| Language | Python |
+| Data | Pandas, NumPy |
+| Visualization | Matplotlib, Seaborn |
+| Machine learning | scikit-learn, XGBoost |
+| Persistence | Joblib |
+| App | Streamlit |
+| Tooling | Jupyter Notebook, VS Code, Git, GitHub, Git LFS |
 
-- Reducing false positive rates.
-- Exploring additional feature engineering techniques.
-- Evaluating model robustness under distribution shifts.
-- Improving model interpretability.
-- Adding support for other network intrusion datasets through feature mapping.
-- Exploring live network traffic integration as a separate development phase.
+## Citation
 
-## 📚 Dataset Citation
+If you use UNSW-NB15, please cite the dataset papers listed on the official page: https://research.unsw.edu.au/projects/unsw-nb15-dataset. The full list is in [`Citation.md`](Citation.md).
 
-The UNSW-NB15 dataset was developed by the Australian Centre for Cyber Security (ACCS).
+Primary reference: Moustafa, N., & Slay, J. "UNSW-NB15: a comprehensive data set for network intrusion detection systems (UNSW-NB15 network data set)." Military Communications and Information Systems Conference (MilCIS), IEEE, 2015.
 
-Official dataset and documentation:
+The dataset is used here for educational, non-commercial purposes.
 
-https://research.unsw.edu.au/projects/unsw-nb15-dataset
+## Author
 
-Additional citation information is provided in `Citation.md`.
+**Muhammad Saim**, BS Data Science, University of Engineering and Technology (UET), Lahore, Pakistan
 
-## 👨‍💻 Author
+[GitHub](https://github.com/M-Saim332) · [LinkedIn](https://linkedin.com/in/muhammad-saim-25ab12389)
 
-**Muhammad Saim**
-
-BS Data Science Student  
-University of Engineering and Technology (UET), Lahore, Pakistan
-
-GitHub: [M-Saim332](https://github.com/M-Saim332)
-
----
-
-*This project was developed as a hands-on exploration of machine learning, network intrusion detection, model evaluation, and deployment.*
+*Developed as a hands-on project in machine learning, model evaluation and deployment.*
