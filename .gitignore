@@ -10,9 +10,7 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 
-# Models
-models/*.joblib
-models/*.pkl
+
 
 # OS
 .DS_Store
