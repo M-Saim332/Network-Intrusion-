@@ -3,13 +3,13 @@
 **Machine learning–based network intrusion detection on UNSW-NB15, with a Streamlit app for batch traffic analysis.**
 
 **Live demo:** https://network-threat-detector.streamlit.app/
-**Repository:** [TODO: new repository URL]
+**Repository:** https://github.com/M-Saim332/Network-Intrusion-
 
 ---
 
 ## Summary
 
-This project classifies network-flow records as **normal** or **attack** using the UNSW-NB15 dataset. It covers exploratory data analysis, scikit-learn pipelines, model comparison with stratified cross-validation, hyperparameter tuning, threshold selection, an unsupervised anomaly-detection comparison, final evaluation on the official test set, and a deployed Streamlit app.
+This project classifies network-flow records as **normal** or **attack** using the UNSW-NB15 dataset. It covers exploratory data analysis, scikit-learn pipelines, model comparison with stratified cross-validation, hyperparameter tuning, decision-threshold selection, final evaluation on the official test set, an exploratory anomaly-detection experiment, and a deployed Streamlit app.
 
 | | Result |
 |---|---|
@@ -18,7 +18,7 @@ This project classifies network-flow records as **normal** or **attack** using t
 | Official test set: recall / precision / F1 | 97.96% / 83.38% / 90.08% |
 | Official test set: false positive rate | 23.93% |
 
-**Main finding:** the model catches almost all attacks, but its false positive rate rose from 7.01% (out-of-fold, training data) to 23.93% on the official test set. This gap is analysed in [Error Analysis](#error-analysis).
+**Main finding:** the model catches almost all attacks, but its false positive rate rose from 7.01% (out-of-fold, training data) to 23.93% on the official test set. This gap is discussed in [Error Analysis](#error-analysis).
 
 ## Contents
 
@@ -46,7 +46,7 @@ Given a network-flow record, predict whether it is:
 - **Normal (0):** normal network traffic
 - **Attack (1):** potentially malicious traffic
 
-In intrusion detection the two errors have different costs. A **missed attack** (false negative) leaves malicious traffic undetected. A **false alarm** (false positive) costs analyst time and, at high rates, leads to alert fatigue. This project evaluates models with precision, recall, F1, ROC-AUC and the false positive rate, and does not rely on accuracy alone.
+In intrusion detection the two errors have different costs. A **missed attack** (false negative) leaves malicious traffic undetected. A **false alarm** (false positive) costs analyst time and, at high rates, leads to alert fatigue. Models are therefore evaluated with precision, recall, F1, ROC-AUC and the false positive rate, not accuracy alone.
 
 ## Dataset
 
@@ -65,25 +65,25 @@ Only the official partitioned files are used:
 | Original columns | 45 |
 | Model input features | 42 |
 | Numerical features | 39 |
-| Categorical features | 3 |
+| Categorical features (`proto`, `service`, `state`) | 3 |
 | Target | `label` (0 = normal, 1 = attack) |
 
 **Columns excluded from the model inputs:**
 
 - `id`: an identifier
 - `label`: the target
-- `attack_cat`: the attack type. It would leak the target in a binary task, so it is **never used as a model feature**. It is used only for per-category analysis.
+- `attack_cat`: the attack type. It would leak the target in a binary task, so it is **never used as a model feature**.
 
 **Class balance:**
 
-| Dataset | Normal | Attack | Attack share |
-|---|---:|---:|---:|
-| Training set | [TODO] | [TODO] | [TODO]% |
-| Test set | 37,000 | 45,332 | 55.06% |
+| Dataset | Attack share | Normal share |
+|---|---:|---:|
+| Training set | 68.06% | 31.94% |
+| Test set | 55.06% (45,332 flows) | 44.94% (37,000 flows) |
 
-The test-set counts are derived from the final confusion matrix. The training and test partitions have different attack proportions, so results should be read with that in mind.
+The training and test partitions have different attack proportions, so results should be read with that in mind. The test-set counts are derived from the final confusion matrix.
 
-The dataset CSV files are **not** included in this repository. UNSW-NB15 is provided for academic, non-commercial use and must be cited (see [Citation](#citation)).
+The dataset files are **not** included in this repository. UNSW-NB15 is provided for academic, non-commercial use and must be cited (see [Citation](#citation)).
 
 ## Evaluation Protocol
 
@@ -93,7 +93,7 @@ The protocol was fixed before the final evaluation:
 |---|---|
 | Model comparison and selection | Training set only, stratified 5-fold cross-validation |
 | Hyperparameter tuning | Training set only |
-| Decision threshold selection | Out-of-fold predictions on the training set |
+| Decision-threshold selection | Out-of-fold predictions on the training set |
 | Final evaluation | Official test set, evaluated once at the end |
 
 The test set was not used to choose the model, the hyperparameters, or the threshold.
@@ -123,14 +123,14 @@ Logistic Regression, Decision Tree, Random Forest and XGBoost were compared with
 | Random Forest | **0.9703** | 0.9936 | 0.9783 |
 | XGBoost | 0.9693 | 0.9936 | 0.9765 |
 
-**Selected model: Random Forest.** It had the highest cross-validation F1. Logistic Regression had the highest recall (0.9878) but lower F1 (0.9540), reflecting more false positives. F1 was used to balance both errors.
+**Selected model: Random Forest.** It had the highest cross-validation F1. Logistic Regression had the highest recall (0.9878) but a lower F1 (0.9540), reflecting more false positives. F1 was used to balance both errors.
 
-The Random Forest and XGBoost F1 scores differ by only 0.0010. Fold-to-fold variation shows how much weight that difference deserves:
+The Random Forest and XGBoost F1 scores differ by only 0.0010, which is small relative to the fold-to-fold variation. The two models are practically tied, and Random Forest was selected on its marginally higher mean F1.
 
 | Model | Mean F1 ± standard deviation (across folds) |
 |---|---:|
-| Random Forest | 0.9703 ± [TODO] |
-| XGBoost | 0.9693 ± [TODO] |
+| Random Forest | 0.9703 ± 0.0008 |
+| XGBoost | 0.9693 ± 0.0014 |
 
 ### 4. Hyperparameter Tuning
 
@@ -148,18 +148,15 @@ The default threshold of 0.50 was compared with alternatives using out-of-fold p
 
 The 0.55 threshold trades a small drop in recall for fewer false alarms. It is a practical compromise, not a universal optimum.
 
-### 6. Anomaly Detection (Unsupervised Comparison)
+### 6. Exploratory Experiment: Isolation Forest
 
-Isolation Forest was evaluated as an unsupervised alternative to the supervised classifier.
+Isolation Forest was tried as an unsupervised alternative. This experiment is **exploratory and is not part of the model comparison above.**
 
-**Training strategy:** [TODO: trained on normal traffic only / on all training data, and how its threshold or contamination was chosen (it should be chosen on training or validation data, not on the test set)]
+- It was fit on all training data, and the results below were measured on that same training data (not on the official test set).
+- At contamination 0.1 it detected 8% of attacks; at contamination 0.5 it detected 38%.
+- These numbers are not comparable with the supervised results. Attacks make up 68% of the training data, which breaks the assumption that anomalies are rare, and at contamination 0.1 attack recall cannot exceed about 14.7%.
 
-| Model | Precision | Recall | F1 | ROC-AUC |
-|---|---:|---:|---:|---:|
-| Isolation Forest | [TODO] | [TODO] | [TODO] | [TODO] |
-| Random Forest (threshold 0.55) | 83.38% | 97.96% | 90.08% | 97.83% |
-
-Isolation Forest was not selected as the final model. [TODO: one sentence on what the comparison showed.]
+A more appropriate design would fit the model on normal traffic only and evaluate it on the official test set using anomaly scores and ROC-AUC. This is listed under [Future Work](#future-work).
 
 ## Results
 
@@ -200,10 +197,10 @@ The final Random Forest pipeline was evaluated once on the official test set wit
 
 Recall stayed similar, so the performance drop comes mainly from the **normal-traffic side**.
 
-**Hypotheses (not confirmed):**
+**Hypotheses (not yet confirmed):**
 
-1. **Different attack proportions.** Prevalence affects accuracy, precision and F1. It does not by itself change the false positive rate, which is computed only from normal flows. So this can explain part of the precision and F1 difference but not the rise in false positive rate.
-2. **Distribution shift in normal traffic.** The false positive rate rose sharply while recall did not, which suggests normal flows in the test set differ from normal flows in the training set.
+1. **Different attack proportions.** Prevalence affects accuracy, precision and F1. It does not by itself change the false positive rate, which is computed only from normal flows. This can explain part of the precision and F1 difference, but not the rise in false positive rate.
+2. **Distribution shift in normal traffic.** The false positive rate rose sharply while recall did not, which suggests that normal flows in the test set differ from normal flows in the training set.
 3. **Threshold transfer.** A threshold chosen on out-of-fold probabilities may not transfer if the probability distribution shifts.
 
 **Planned checks:**
@@ -212,24 +209,7 @@ Recall stayed similar, so the performance drop comes mainly from the **normal-tr
 - [ ] Inspect which normal flows trigger false alarms.
 - [ ] Run adversarial validation (a classifier that separates training normals from test normals).
 - [ ] Report test-set performance across a range of thresholds (for reporting only, not for selection).
-
-### Per-attack-category recall
-
-`attack_cat` is used here for analysis only.
-
-| Attack category | Test recall |
-|---|---:|
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-| [TODO] | [TODO]% |
-
-Categories with the lowest recall: [TODO: list them and one sentence on why they may be harder to detect].
+- [ ] Report per-attack-category recall at the final threshold of 0.55, using `attack_cat` for analysis only.
 
 ## Streamlit App
 
@@ -249,12 +229,10 @@ A deployed Streamlit app for batch analysis: https://network-threat-detector.str
 
 **Input compatibility:** the app expects the 42-feature UNSW-NB15 schema. It is built for batch analysis of compatible records, not for arbitrary CSV files or live packet capture.
 
-**Try it:** [TODO: add `sample_input.csv` (about 100 rows from the test set, without `id`, `label` and `attack_cat`) to the repository and link it here.]
-
 ## Project Structure
 
 ```text
-[TODO: repository-name]/
+Network-Intrusion-/
 ├── data/                  # local only, not included in the repository
 │   ├── NUSW-NB15_features.csv
 │   ├── UNSW_NB15_training-set.csv
@@ -281,8 +259,8 @@ A deployed Streamlit app for batch analysis: https://network-threat-detector.str
 ## Run Locally
 
 ```bash
-git clone [TODO: repository URL]
-cd [TODO: repository-name]
+git clone https://github.com/M-Saim332/Network-Intrusion-.git
+cd Network-Intrusion-
 py -3.13 -m venv venv
 venv\Scripts\activate          # Windows
 pip install -r requirements.txt
@@ -291,7 +269,6 @@ python -m streamlit run apps/app.py
 
 - The model files are stored with **Git LFS**. Install Git LFS (`git lfs install`) before cloning so the artifacts download correctly.
 - To rerun the notebooks, download UNSW-NB15 from the official page into `data/` and run the notebooks in numeric order.
-- Random seed: [TODO: state the `random_state` used].
 
 ## Limitations
 
@@ -306,6 +283,8 @@ python -m streamlit run apps/app.py
 ## Future Work
 
 - Complete the planned error-analysis checks and reduce the false positive rate.
+- Report per-attack-category recall at the final threshold.
+- Repeat the anomaly-detection experiment with a model fit on normal traffic only and evaluated on the official test set.
 - Feature engineering and robustness testing under distribution shift.
 - Model interpretability (for example, feature importance).
 - Support for other intrusion-detection datasets through feature mapping.
